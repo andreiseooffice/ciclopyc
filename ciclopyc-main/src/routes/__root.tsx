@@ -9,13 +9,27 @@ import {
   useRouterState,
 } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
+import "@fontsource-variable/bricolage-grotesque";
 import { Toaster } from "@/components/ui/sonner";
 import { CookieConsent } from "@/components/cookie-consent";
+import { BrandLogo } from "@/components/brand-logo";
+import { LanguageToggle } from "@/components/language-toggle";
+import { LanguageProvider } from "@/lib/language";
+import { useLanguage } from "@/lib/language-context";
 
 import appCss from "../styles.css?url";
 import favicon from "../assets/favicon.svg";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+
+const ROUTE_LOADING_LIGHT = "#ffffff";
+const ROUTE_LOADING_DARK = "#0f0f0f";
+
+function routeLoadingBackground(pathname: string) {
+  return pathname === "/portofoliu" || pathname.startsWith("/modele/")
+    ? ROUTE_LOADING_DARK
+    : ROUTE_LOADING_LIGHT;
+}
 
 function NotFoundComponent() {
   return (
@@ -120,19 +134,46 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function RootComponent() {
+  return (
+    <LanguageProvider>
+      <RootContent />
+    </LanguageProvider>
+  );
+}
+
+function RootContent() {
   const { queryClient } = Route.useRouteContext();
+  const { language } = useLanguage();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const reducedMotion = useReducedMotion();
+  const hash = useRouterState({ select: (state) => state.location.hash });
+  const locationKey = `${pathname}${hash}`;
   const previousPath = useRef(pathname);
+  const previousLocationKey = useRef(locationKey);
+  const [routeBackgroundTransition, setRouteBackgroundTransition] = useState(() => {
+    const background = routeLoadingBackground(pathname);
+    return { from: background, to: background };
+  });
   const [routeLoading, setRouteLoading] = useState(false);
+  const pathHasChanged = previousPath.current !== pathname;
+  const locationHasChanged = previousLocationKey.current !== locationKey;
+  const loadingFromBackground = pathHasChanged
+    ? routeLoadingBackground(previousPath.current)
+    : routeBackgroundTransition.from;
+  const loadingToBackground = pathHasChanged
+    ? routeLoadingBackground(pathname)
+    : routeBackgroundTransition.to;
 
   useEffect(() => {
-    if (previousPath.current === pathname) return;
+    if (previousLocationKey.current === locationKey) return;
+    const from = routeLoadingBackground(previousPath.current);
+    const to = routeLoadingBackground(pathname);
     previousPath.current = pathname;
+    previousLocationKey.current = locationKey;
+    setRouteBackgroundTransition({ from, to });
     setRouteLoading(true);
-    const timer = window.setTimeout(() => setRouteLoading(false), reducedMotion ? 180 : 760);
+    const timer = window.setTimeout(() => setRouteLoading(false), 760);
     return () => window.clearTimeout(timer);
-  }, [pathname, reducedMotion]);
+  }, [locationKey, pathname]);
 
   useEffect(() => {
     const preventWheelZoom = (event: WheelEvent) => {
@@ -157,29 +198,38 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      {pathname !== "/" && (
+        <div className="fixed right-5 top-5 z-[80]">
+          <LanguageToggle />
+        </div>
+      )}
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
       <AnimatePresence initial={false}>
-        {routeLoading && (
+        {(routeLoading || locationHasChanged) && (
           <motion.div
-            key={pathname}
+            key={locationKey}
             role="status"
-            aria-label="Se încarcă pagina"
+            aria-label={language === "en" ? "Loading page" : "Se încarcă pagina"}
             className="route-loading-screen fixed inset-0 z-[120] grid place-content-center justify-items-center gap-4"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
+            initial={{ opacity: 1, backgroundColor: loadingFromBackground }}
+            animate={{ opacity: 1, backgroundColor: loadingToBackground }}
             exit={{ opacity: 0 }}
-            transition={{ duration: reducedMotion ? 0.08 : 0.2, ease: "easeInOut" }}
+            transition={{
+              opacity: { duration: 0.2, ease: "easeInOut" },
+              backgroundColor: { duration: 0.7, ease: "easeInOut" },
+            }}
           >
-            <motion.span
-              aria-hidden="true"
-              className="route-loading-orbit"
-              animate={reducedMotion ? { rotate: 0 } : { rotate: 360 }}
-              transition={{ duration: 1.1, repeat: Infinity, ease: "linear" }}
-            >
-              <span />
-            </motion.span>
-            <span className="route-loading-wordmark">CICLOPYC</span>
+            <div className="route-loading-logo-wrap">
+              <span
+                aria-hidden="true"
+                className="route-loading-orbit"
+              >
+                <span />
+              </span>
+              <BrandLogo alt="Sigla CICLOPYC" className="route-loading-brand" imageClassName="route-loading-brand-image" />
+            </div>
+            <p className="route-loading-caption">software solutions</p>
           </motion.div>
         )}
       </AnimatePresence>

@@ -1,9 +1,12 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
+import { useLanguage } from "@/lib/language-context";
+import type { ServiceSlug } from "@/lib/service-models";
 
-type ServiceKind = "website" | "magazin-online" | "implementare-ai";
+type ServiceKind = ServiceSlug;
 
 export function ServiceScene({ kind, image }: { kind: ServiceKind; image: string }) {
+  const { language } = useLanguage();
   const sceneRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -31,7 +34,10 @@ export function ServiceScene({ kind, image }: { kind: ServiceKind; image: string
     scene.add(new THREE.HemisphereLight(0xffffff, 0x252525, 2.2));
 
     const accent =
-      kind === "magazin-online" ? 0xf2bc24 : kind === "implementare-ai" ? 0x6bbfa9 : 0xe94e3d;
+      kind === "magazin-online" ? 0xf2bc24
+        : kind === "implementare-ai" ? 0x6bbfa9
+          : kind === "aplicatie-web" ? 0x8b7bff
+            : 0xe94e3d;
     const keyLight = new THREE.PointLight(accent, 38, 12);
     keyLight.position.set(-3, 3, 4);
     scene.add(keyLight);
@@ -119,6 +125,19 @@ export function ServiceScene({ kind, image }: { kind: ServiceKind; image: string
       parcel.position.set(-1.6, -1.35, 0.4);
       parcel.rotation.set(0.15, 0.3, -0.18);
       group.add(parcel);
+    } else if (kind === "aplicatie-web") {
+      const frame = addBox(3.55, 2.45, 0.14, darkMaterial, -0.1, 0.08, 0);
+      frame.rotation.z = -0.035;
+      const panel = addPhotoPanel(3.32, 2.2, -0.1, 0.08, 0.08);
+      panel.rotation.z = -0.035;
+      const sidebar = addBox(0.52, 1.65, 0.05, darkMaterial, -1.42, 0.05, 0.11);
+      sidebar.rotation.z = -0.035;
+      const appCard = addBox(1.05, 1.35, 0.12, paleMaterial, 1.42, -0.7, 0.45);
+      appCard.rotation.z = 0.08;
+      addBox(0.58, 0.08, 0.04, accentMaterial, 1.42, -0.37, 0.53);
+      addBox(0.26, 0.36, 0.04, accentMaterial, 1.14, -0.88, 0.53);
+      addBox(0.32, 0.55, 0.04, darkMaterial, 1.45, -0.78, 0.53);
+      addBox(0.2, 0.27, 0.04, accentMaterial, 1.74, -0.92, 0.53);
     } else {
       const frame = addBox(2.45, 1.55, 0.12, darkMaterial, -0.1, 0, 0);
       frame.rotation.z = -0.04;
@@ -177,7 +196,6 @@ export function ServiceScene({ kind, image }: { kind: ServiceKind; image: string
     let targetX = 0;
     let targetY = 0;
     let spin = 0;
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const onPointerMove = (event: PointerEvent) => {
       const bounds = host.getBoundingClientRect();
       targetY = ((event.clientX - bounds.left) / bounds.width - 0.5) * 0.5;
@@ -192,12 +210,10 @@ export function ServiceScene({ kind, image }: { kind: ServiceKind; image: string
     };
     const render = (time: number) => {
       frame = window.requestAnimationFrame(render);
-      if (!reducedMotion) {
-        group.rotation.x += (targetX - group.rotation.x) * 0.035;
-        group.rotation.y += (targetY + spin - group.rotation.y) * 0.035;
-        group.position.y = Math.sin(time * 0.00055) * 0.055;
-        spin *= 0.94;
-      }
+      group.rotation.x += (targetX - group.rotation.x) * 0.035;
+      group.rotation.y += (targetY + spin - group.rotation.y) * 0.035;
+      group.position.y = Math.sin(time * 0.00055) * 0.055;
+      spin *= 0.94;
       renderer.render(scene, camera);
     };
 
@@ -233,7 +249,7 @@ export function ServiceScene({ kind, image }: { kind: ServiceKind; image: string
     <div
       className="service-scene"
       data-service={kind}
-      aria-label={`Scenă interactivă pentru ${kind}`}
+      aria-label={language === "en" ? `Interactive ${kind} scene` : `Scenă interactivă pentru ${kind}`}
     >
       <img className="service-scene-poster" src={image} alt="" aria-hidden="true" />
       <div ref={sceneRef} className="service-scene-canvas" />

@@ -1,12 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowUpRight, ChevronDown, Clock3 } from "lucide-react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
+import { LetterReveal } from "@/components/letter-reveal";
 import { SiteFooter } from "@/components/site-footer";
 import websiteArticleImage from "@/assets/unsplash-website-editorial.jpg";
 import investmentArticleImage from "@/assets/unsplash-agency-investment.jpg";
 import planningArticleImage from "@/assets/unsplash-service-planning.jpg";
+import { useLanguage } from "@/lib/language-context";
 
 export const Route = createFileRoute("/blog")({
   head: () => ({
@@ -76,9 +78,76 @@ const articles = [
 ];
 
 function Blog() {
-  const topics = ["Toate", ...articles.map((article) => article.topic)];
-  const [activeTopic, setActiveTopic] = useState("Toate");
-  const visibleArticles = activeTopic === "Toate" ? articles : articles.filter((article) => article.topic === activeTopic);
+  const { language } = useLanguage();
+  const english = language === "en";
+  const localizedArticles = english
+    ? articles.map((article, index) => {
+      const translations = [
+        {
+          topic: "The digital landscape",
+          category: "DIGITAL GROWTH",
+          title: "Why does your business need a website?",
+          imageAlt: "Laptop open on a creative workspace",
+          intro: "The rapid shift to digital has made software and online services essential for businesses everywhere. More and more customers begin their search online.",
+          readTime: "6 min read",
+          sections: [
+            ["Someone is looking for you right now", "A potential customer needs the service you provide. They search Google, but if you don't have a clear online presence, they find a competitor instead. Being known locally does not help if people cannot find you online. A website gives them a direct way to discover what you offer."],
+            ["It works for you", "A good website answers the visitor's first questions: what you offer, who it's for, how long it takes, what it costs and how to get started. That means fewer repetitive explanations and a faster path to the right next step."],
+            ["You're investing in more than a website", "You're investing in visibility and results. Clear pages for your services and location help people find you and turn searches into real conversations. An online presence can extend your reach well beyond your immediate network."],
+          ],
+          conclusion: "If you have a clear offer, customers searching online, or a business you want to grow, a website is likely the right next step. Start with a clear, credible and easy-to-use foundation.",
+        },
+        {
+          topic: "Software as a Service",
+          category: "SAAS",
+          title: "What does Software as a Service mean?",
+          imageAlt: "Team discussing a project around a table",
+          intro: "When you invest in a software service, you are not just buying a platform and a domain. You are investing in a tool that should support your business every day.",
+          readTime: "7 min read",
+          sections: [
+            ["Structure", "Before design comes logic. We decide what visitors need to know, what action they should take and how to guide them there. The right structure removes friction and makes your offer easy to understand and act on."],
+            ["Design and identity", "Your interface is built around your brand: colours, typography, imagery, tone and visual hierarchy. Design is not decoration; it communicates how much care you put into your customer experience."],
+            ["Development, performance and speed", "Your platform should load quickly, work well on mobile and be easy for search engines to understand. A well-built website includes functional forms, responsive pages and checks before launch."],
+            ["Launch and control", "You receive a tested service, configured and ready to use. Depending on the package, that can include training, maintenance, monitoring and ongoing improvements. You should know what you own and how it can grow."],
+          ],
+          conclusion: "A good partnership gives you more than a link. It gives you a clear system for presenting your business and converting interest into action.",
+        },
+        {
+          topic: "About us",
+          category: "WHO WE ARE",
+          title: "Who we are and what motivates us",
+          imageAlt: "Collaborative planning for a digital project",
+          intro: "Our story began with two colleagues passionate about computer science and modern software development. As more businesses asked for help, we grew our team, skills and ambitions.",
+          readTime: "8 min read",
+          sections: [
+            ["How we work", "Every project starts with a clear conversation about design, pages and features. We agree on the scope, sign a contract and then build the service. At the end, we deliver the product and issue the invoice."],
+            ["The platforms we use", "We use modern platforms and tools to deliver reliable performance. Depending on the project, that can include VS Code, Supabase, Firebase, Codex, Webflow and other tools in the same ecosystem."],
+            ["The client journey", "From the moment we sign, a team member keeps you updated on the project's progress. You share the information we need through a clear form, and we keep you informed as the website takes shape."],
+            ["What every client receives", "Every client gets a clear offer, a working agreement, an invoice and a warranty. We want every partnership to be transparent from the beginning."],
+          ],
+          conclusion: "Start with a package that fits your needs today and expand it as your business grows. A good website can grow with you.",
+        },
+      ][index];
+      return { ...article, ...translations };
+    })
+    : articles;
+  const topics = [english ? "All" : "Toate", ...localizedArticles.map((article) => article.topic)];
+  const [activeTopic, setActiveTopic] = useState(english ? "All" : "Toate");
+  const visibleArticles = activeTopic === (english ? "All" : "Toate")
+    ? localizedArticles
+    : localizedArticles.filter((article) => article.topic === activeTopic);
+  const heroTitle = english
+    ? "A good website is one that wins customers."
+    : "Un website bun este un website care aduce clienți.";
+  const heroAccent = english ? "wins customers." : "aduce clienți.";
+  const heroDescription = english
+    ? "Clear guides to help you understand what to invest in, what your business needs and how to take the next step online."
+    : "Ghiduri clare pentru cei care vor să înțeleagă mai bine ce cumpără, de ce au nevoie și cum își pot construi următorul pas online.";
+
+  useEffect(() => {
+    setActiveTopic(english ? "All" : "Toate");
+    document.title = english ? "Blog — CICLOPYC" : "Blog — CICLOPYC";
+  }, [english]);
 
   return (
     <>
@@ -86,14 +155,20 @@ function Blog() {
       <section className="relative overflow-hidden border-b border-border px-5 pb-20 pt-10 md:px-8 md:pb-28 md:pt-14">
         <div className="relative mx-auto max-w-7xl">
           <Link to="/">
-            <Button variant="ghost" className="-ml-3 mb-16 rounded-xl text-xs text-muted-foreground"><ArrowLeft /> Înapoi acasă</Button>
+            <Button variant="ghost" className="-ml-3 mb-16 rounded-xl text-xs text-muted-foreground"><ArrowLeft /> {english ? "Back home" : "Înapoi acasă"}</Button>
           </Link>
-          <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="max-w-4xl">
-            <p className="eyebrow">CICLOPYC / IDEI DIGITALE</p>
-            <h1 className="mt-5 font-editorial text-5xl font-normal leading-[.98] md:text-8xl">Un website bun este un website care <span className="text-signal">aduce clienți.</span></h1>
-            <p className="mt-8 max-w-2xl text-lg leading-8 text-muted-foreground">Ghiduri clare pentru cei care vor să înțeleagă mai bine ce cumpără, de ce au nevoie și cum își pot construi următorul pas online.</p>
-          </motion.div>
-          <div className="blog-filters mt-16 flex flex-wrap gap-2" role="group" aria-label="Filtrează articolele">
+          <div className="max-w-4xl">
+            <p className="eyebrow">CICLOPYC / {english ? "DIGITAL INSIGHTS" : "IDEI DIGITALE"}</p>
+            <h1 className="mt-5 font-editorial text-5xl font-normal leading-[.98] md:text-8xl">
+              <span className="sr-only">{heroTitle}</span>
+              <LetterReveal text={heroTitle} accentText={heroAccent} className="block" />
+            </h1>
+            <p className="mt-8 max-w-2xl text-lg leading-8 text-muted-foreground">
+              <span className="sr-only">{heroDescription}</span>
+              <LetterReveal text={heroDescription} className="block" />
+            </p>
+          </div>
+          <div className="blog-filters mt-16 flex flex-wrap gap-2" role="group" aria-label={english ? "Filter articles" : "Filtrează articolele"}>
             {topics.map((topic) => (
               <button key={topic} type="button" aria-pressed={activeTopic === topic} onClick={() => setActiveTopic(topic)} className={`blog-filter px-4 py-2.5 text-xs font-bold uppercase ${activeTopic === topic ? "is-active" : ""}`}>
                 {topic}
@@ -124,7 +199,7 @@ function Blog() {
                   <h2 className="mt-3 max-w-3xl font-editorial text-3xl font-normal leading-tight md:text-5xl">{article.title}</h2>
                   <p className="mt-5 max-w-3xl text-base leading-7 text-muted-foreground md:text-lg md:leading-8">{article.intro}</p>
                   <span className="blog-read-action mt-7 inline-flex items-center gap-2 text-sm font-bold text-signal">
-                    <span className="blog-read-open">Citește articolul</span><span className="blog-read-close">Închide articolul</span>
+                    <span className="blog-read-open">{english ? "Read article" : "Citește articolul"}</span><span className="blog-read-close">{english ? "Close article" : "Închide articolul"}</span>
                     <ChevronDown className="size-4 transition-transform group-open:rotate-180" />
                   </span>
                 </div>
@@ -149,8 +224,8 @@ function Blog() {
 
       <section className="border-t border-border bg-surface px-5 py-16 md:px-8 md:py-20">
         <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-8 md:flex-row md:items-center">
-          <div><p className="eyebrow">URMĂTORUL PAS</p><h2 className="mt-3 max-w-xl font-display text-3xl font-bold md:text-5xl">Ai întrebări despre website-ul tău?</h2><p className="mt-4 max-w-lg leading-7 text-muted-foreground">Spune-ne unde ești acum și îți recomandăm o direcție potrivită pentru obiectivele tale.</p></div>
-          <Link to="/" hash="contact"><Button className="h-12 rounded-xl bg-primary px-6 font-bold text-primary-foreground shadow-sm hover:bg-primary/90">Cere un audit gratuit <ArrowUpRight /></Button></Link>
+          <div><p className="eyebrow">{english ? "NEXT STEP" : "URMĂTORUL PAS"}</p><h2 className="mt-3 max-w-xl font-display text-3xl font-bold md:text-5xl">{english ? "Questions about your website?" : "Ai întrebări despre website-ul tău?"}</h2><p className="mt-4 max-w-lg leading-7 text-muted-foreground">{english ? "Tell us where you are today and we'll recommend a direction that fits your goals." : "Spune-ne unde ești acum și îți recomandăm o direcție potrivită pentru obiectivele tale."}</p></div>
+          <Link to="/" hash="contact"><Button className="h-12 rounded-xl bg-primary px-6 font-bold text-primary-foreground shadow-sm hover:bg-primary/90">{english ? "Request a free audit" : "Cere un audit gratuit"} <ArrowUpRight /></Button></Link>
         </div>
       </section>
     </main>

@@ -3,6 +3,8 @@ import { SiteFooter } from "@/components/site-footer";
 import { ArrowUpRight, Check, Clock3, Home } from "lucide-react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
+import { useEffect } from "react";
+import { useLanguage } from "@/lib/language-context";
 export const Route = createFileRoute("/terms")({
   head: () => ({
     meta: [
@@ -14,6 +16,42 @@ export const Route = createFileRoute("/terms")({
 });
 
 function Terms() {
+  const { language } = useLanguage();
+  const english = language === "en";
+
+  useEffect(() => {
+    document.title = english ? "Terms and conditions — CICLOPYC" : "Termeni și condiții — CICLOPYC";
+  }, [english]);
+
+  if (english) {
+    const sections = [
+      ["1. General provisions", "CICLOPYC is a brand presenting web design, web development, online stores, SEO, AI implementations, automation, API integrations, maintenance and digital consulting. The website is intended exclusively for businesses and individuals requesting services for professional purposes. The website operator can be contacted at office.andrei.seo@gmail.com."],
+      ["2. Enquiries and contracts", "The website form lets you request information or a quote. Submitting the form is not an order and does not automatically create a contract. Services, deliverables, timelines, prices and payment terms are agreed individually through an accepted proposal and/or the applicable contract."],
+      ["3. Prices and payments", "Quoted prices exclude VAT unless stated otherwise. Tax treatment and invoicing follow the contractual arrangement and applicable law. Payment terms, including any deposits, are agreed for each project. Final deliverables are handed over after full payment, under the agreed terms."],
+      ["4. Client responsibilities", "The client must provide accurate information, materials and access, and must hold the necessary rights to any materials supplied. Additional requests or changes beyond the agreed scope may involve extra time and costs, agreed by both parties."],
+      ["5. Delivery and warranty", "Reproducible technical errors directly caused by implementation are covered by a 30-day remediation period from delivery. This does not cover issues caused by third-party changes, improper use, external services or changes to platforms and APIs."],
+      ["6. Intellectual property", "After full payment, the client acquires the agreed rights to custom deliverables, subject to applicable law and licences. Our tools, reusable components, working methods and pre-existing know-how remain the property of their respective owners. Third-party materials and services are subject to their own licences and terms."],
+      ["7. SEO, AI and external services", "We do not guarantee specific search engine rankings, a particular level of traffic, sales, revenue or exact AI-tool results. The availability and operation of external platforms, APIs and services may depend on factors outside CICLOPYC's control."],
+      ["8. Website use and liability", "Users may not use the website for unlawful purposes, to disrupt its operation or to infringe the rights of others. To the extent permitted by law, no liability is assumed for losses caused solely by external factors beyond our control. Nothing in these terms excludes liability that cannot legally be limited."],
+      ["9. Governing law and contact", "These terms are interpreted in accordance with Romanian law. For questions about the website and services presented, contact us at office.andrei.seo@gmail.com. These terms may be updated; the current version will be published on the website."],
+    ];
+
+    return <>
+      <main className="min-h-screen bg-background text-foreground">
+        <section className="section-shell max-w-5xl pt-28">
+          <Link to="/"><Button variant="outline" className="-ml-3 mb-16 rounded-xl text-xs"><Home /> Home</Button></Link>
+          <p className="eyebrow">LEGAL INFORMATION</p>
+          <h1 className="mt-4 font-display text-4xl font-bold md:text-6xl">Terms and conditions</h1>
+          <p className="mt-5 text-sm text-muted-foreground">Last updated: 11 October 2026</p>
+          <div className="mt-10 space-y-10 text-sm leading-7 text-muted-foreground">
+            {sections.map(([title, copy]) => <section key={title}><h2 className="font-display text-2xl font-semibold text-foreground">{title}</h2><p className="mt-3 whitespace-pre-line">{copy}</p></section>)}
+          </div>
+        </section>
+      </main>
+      <SiteFooter />
+    </>;
+  }
+
   return <>
     <main className="min-h-screen bg-background text-foreground">
       <section className="section-shell max-w-5xl pt-28">

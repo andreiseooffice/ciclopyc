@@ -4,6 +4,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Home } from "lucide-react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
+import { useEffect } from "react";
+import { useLanguage } from "@/lib/language-context";
 export const Route = createFileRoute("/privacy")({
   head: () => ({
     meta: [
@@ -15,6 +17,42 @@ export const Route = createFileRoute("/privacy")({
 });
 
 function Privacy() {
+  const { language } = useLanguage();
+  const english = language === "en";
+
+  useEffect(() => {
+    document.title = english ? "Privacy policy — CICLOPYC" : "Politica de confidențialitate — CICLOPYC";
+  }, [english]);
+
+  if (english) {
+    const sections = [
+      ["1. What data we process and why", "CICLOPYC is the brand under which digital services are presented. The data controller is Grigoraș Andrei, who can be contacted at office.andrei.seo@gmail.com."],
+      ["2. What data we collect", "The form requires your name (up to 100 characters), phone number (up to 30 characters) and a budget range: €300–€500, €500–€700, €700–€1,000 or over €1,000. Your current website address is optional and limited to 255 characters. The form does not request an email address or free-text message. A hidden technical field is used for spam prevention; if completed, the request is rejected and not sent."],
+      ["3. Purpose of processing", "Form data is used to assess your enquiry, review the website you provide and contact you at the supplied phone number about the requested services. We do not use this data for profiling or advertising."],
+      ["4. Legal basis", "We process data to respond to your enquiry and, where applicable, to take pre-contractual steps at your request. Data that must be retained by law may be kept for the legally required period."],
+      ["5. Storage and recipients", "When submitted, your name, phone number, website URL and budget are sent over a secure connection to Web3Forms, the form delivery service, and then to the controller's Gmail address. Web3Forms and Google may process this data and technical metadata needed to deliver submissions and prevent abuse, under their own policies. The website is currently hosted on Render; the infrastructure may change. The hosting provider processes ordinary connection data such as IP address, request date and time, and browser information in operational and security logs. In the Lovable preview, when reporting is available, runtime errors may send Lovable the error message, page path and stack trace for diagnosis. This is not collected through the form or on every visit. Personal data is not sold. Links to phone, email, WhatsApp and social networks open external services; data shared there is processed by those providers, not through this website's form."],
+      ["6. Retention period", "Enquiries that do not result in a collaboration are ordinarily kept for no more than three months and then deleted, unless retention is required to meet legal obligations or resolve claims. If a collaboration begins, some data may be retained for the period required by law."],
+      ["7. Your rights", "Subject to applicable law, you may request access to your data, rectification, erasure or restriction of processing, and may exercise your right to object where applicable. Requests can be sent to office.andrei.seo@gmail.com. You also have the right to lodge a complaint with the competent data protection authority."],
+      ["8. Cookies and local storage", "The privacy banner stores your choices for essential, preference, analytics and marketing categories in your browser's localStorage, together with the date saved. The choice expires after 180 days. The banner does not create cookies. The website currently loads no traffic analytics or advertising services, even if an optional category is selected."],
+      ["9. Updates", "This policy may be updated when the website, services or data processing practices change. The current version will be published on this page."],
+    ];
+
+    return <>
+      <main className="min-h-screen bg-background text-foreground">
+        <section className="section-shell max-w-5xl pt-28">
+          <Link to="/"><Button variant="outline" className="mb-8 -ml-3 rounded-xl text-xs"><Home /> Home</Button></Link>
+          <p className="eyebrow">LEGAL INFORMATION</p>
+          <h1 className="mt-4 font-display text-4xl font-bold md:text-6xl">Privacy policy</h1>
+          <p className="mt-5 text-sm text-muted-foreground">Last updated: 12 November 2026</p>
+          <div className="mt-10 space-y-10 text-sm leading-7 text-muted-foreground">
+            {sections.map(([title, copy]) => <section key={title}><h2 className="font-display text-2xl font-semibold text-foreground">{title}</h2><p className="mt-3">{copy}</p></section>)}
+          </div>
+        </section>
+      </main>
+      <SiteFooter />
+    </>;
+  }
+
   return <>
     <main className="min-h-screen bg-background text-foreground">
       <section className="section-shell max-w-5xl pt-28">
