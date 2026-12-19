@@ -22,14 +22,7 @@ import appCss from "../styles.css?url";
 import favicon from "../assets/favicon.svg";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
-const ROUTE_LOADING_LIGHT = "#ffffff";
-const ROUTE_LOADING_DARK = "#0f0f0f";
-
-function routeLoadingBackground(pathname: string) {
-  return pathname === "/portofoliu" || pathname.startsWith("/modele/")
-    ? ROUTE_LOADING_DARK
-    : ROUTE_LOADING_LIGHT;
-}
+const ROUTE_LOADING_BACKGROUND = "#ffffff";
 
 function NotFoundComponent() {
   return (
@@ -147,33 +140,63 @@ function RootContent() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const hash = useRouterState({ select: (state) => state.location.hash });
   const locationKey = `${pathname}${hash}`;
-  const previousPath = useRef(pathname);
+  const routeContentRef = useRef<HTMLDivElement>(null);
   const previousLocationKey = useRef(locationKey);
-  const [routeBackgroundTransition, setRouteBackgroundTransition] = useState(() => {
-    const background = routeLoadingBackground(pathname);
-    return { from: background, to: background };
-  });
+  const previousAnimatedPathname = useRef(pathname);
   const [routeLoading, setRouteLoading] = useState(false);
-  const pathHasChanged = previousPath.current !== pathname;
   const locationHasChanged = previousLocationKey.current !== locationKey;
-  const loadingFromBackground = pathHasChanged
-    ? routeLoadingBackground(previousPath.current)
-    : routeBackgroundTransition.from;
-  const loadingToBackground = pathHasChanged
-    ? routeLoadingBackground(pathname)
-    : routeBackgroundTransition.to;
 
   useEffect(() => {
     if (previousLocationKey.current === locationKey) return;
-    const from = routeLoadingBackground(previousPath.current);
-    const to = routeLoadingBackground(pathname);
-    previousPath.current = pathname;
     previousLocationKey.current = locationKey;
-    setRouteBackgroundTransition({ from, to });
     setRouteLoading(true);
     const timer = window.setTimeout(() => setRouteLoading(false), 760);
     return () => window.clearTimeout(timer);
   }, [locationKey, pathname]);
+
+  useEffect(() => {
+    const routeContent = routeContentRef.current;
+    if (!routeContent) return;
+
+    let timer: number | null = null;
+    let readyToAnimate = previousAnimatedPathname.current === pathname;
+    const shouldWaitForRouteLoader = previousAnimatedPathname.current !== pathname;
+    const animateRouteContent = () => {
+      previousAnimatedPathname.current = pathname;
+      const elements = routeContent.querySelectorAll<HTMLElement>("h1,h2,h3,p,a,button,article,figure,form");
+      if (!elements.length) return false;
+      elements.forEach((element, index) => {
+        element.style.setProperty("--route-enter-order", String(Math.min(index, 9)));
+        element.classList.remove("route-enter-item");
+      });
+      void routeContent.offsetHeight;
+      elements.forEach((element) => element.classList.add("route-enter-item"));
+      return true;
+    };
+    const observer = new MutationObserver(() => {
+      if (readyToAnimate && animateRouteContent()) observer.disconnect();
+    });
+    observer.observe(routeContent, { childList: true, subtree: true });
+
+    if (shouldWaitForRouteLoader) {
+      timer = window.setTimeout(() => {
+        readyToAnimate = true;
+        if (animateRouteContent()) observer.disconnect();
+      }, 1000);
+    } else {
+      readyToAnimate = true;
+      if (animateRouteContent()) observer.disconnect();
+    }
+
+    return () => {
+      if (timer !== null) window.clearTimeout(timer);
+      observer.disconnect();
+      routeContent.querySelectorAll<HTMLElement>(".route-enter-item").forEach((element) => {
+        element.classList.remove("route-enter-item");
+        element.style.removeProperty("--route-enter-order");
+      });
+    };
+  }, [pathname]);
 
   useEffect(() => {
     const preventWheelZoom = (event: WheelEvent) => {
@@ -204,7 +227,9 @@ function RootContent() {
         </div>
       )}
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      <div ref={routeContentRef}>
+        <Outlet />
+      </div>
       <AnimatePresence initial={false}>
         {(routeLoading || locationHasChanged) && (
           <motion.div
@@ -212,8 +237,8 @@ function RootContent() {
             role="status"
             aria-label={language === "en" ? "Loading page" : "Se încarcă pagina"}
             className="route-loading-screen fixed inset-0 z-[120] grid place-content-center justify-items-center gap-4"
-            initial={{ opacity: 1, backgroundColor: loadingFromBackground }}
-            animate={{ opacity: 1, backgroundColor: loadingToBackground }}
+            initial={{ opacity: 1, backgroundColor: ROUTE_LOADING_BACKGROUND }}
+            animate={{ opacity: 1, backgroundColor: ROUTE_LOADING_BACKGROUND }}
             exit={{ opacity: 0 }}
             transition={{
               opacity: { duration: 0.2, ease: "easeInOut" },
@@ -229,7 +254,7 @@ function RootContent() {
               </span>
               <BrandLogo alt="Sigla CICLOPYC" className="route-loading-brand" imageClassName="route-loading-brand-image" />
             </div>
-            <p className="route-loading-caption">software solutions</p>
+            {routeLoading && <p className="route-loading-caption">software solutions</p>}
           </motion.div>
         )}
       </AnimatePresence>

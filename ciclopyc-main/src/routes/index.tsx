@@ -2,7 +2,16 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import "@fontsource/inter/400.css";
-import { ArrowUpRight, CalendarDays, ChevronRight, Gauge, Mail, Menu, MessageCircle, Phone, Star, X } from "lucide-react";
+import {
+  ArrowUpRight,
+  ChevronRight,
+  Mail,
+  Menu,
+  MessageCircle,
+  Phone,
+  Star,
+  X,
+} from "lucide-react";
 import { siFigma, siFramer, siGoogle, siWebflow, siWhatsapp } from "simple-icons";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -68,24 +77,12 @@ const heroPhrases = ["transformă vizitatorii în clienți.", "îți construiesc
 const INTRO = {
   duration: 1.9,
   departure: 1,
+  captionHide: 0.68,
   stage1: 2.05,
   stage2: 2.28,
   stage3: 2.52,
   stage4: 2.78,
 };
-
-function BinaryRain() {
-  const bits = "011010010110".repeat(4).split("").join("\n");
-  return (
-    <div className="binary-rain hero-binary-rain" aria-hidden="true">
-      {Array.from({ length: 14 }, (_, index) => (
-        <span key={index} className="binary-column" style={{ animationDelay: `${-index * 1.25}s` }}>
-          {bits}
-        </span>
-      ))}
-    </div>
-  );
-}
 
 /** Text care apare cuvânt cu cuvânt, urcând dintr-o mască. */
 function RevealWords({ text, show, delay = 0 }: { text: string; show: boolean; delay?: number }) {
@@ -117,27 +114,29 @@ function Counter({ value, suffix = "", label, compact = false, dialog = false, d
   const { language } = useLanguage();
   const containerRef = useRef<HTMLDivElement>(null);
   const [displayValue, setDisplayValue] = useState(0);
-  const timerRef = useRef<number | null>(null);
+  const frameRef = useRef<number | null>(null);
   const format = (current: number) => `${decimals ? current.toFixed(decimals) : Math.round(current)}${suffix}`;
 
   const replay = useCallback(() => {
-    if (timerRef.current !== null) window.clearInterval(timerRef.current);
+    if (frameRef.current !== null) window.cancelAnimationFrame(frameRef.current);
     setDisplayValue(0);
     const startedAt = performance.now();
-    timerRef.current = window.setInterval(() => {
-      const progress = Math.min((performance.now() - startedAt) / 1800, 1);
+    const update = (now: number) => {
+      const progress = Math.min((now - startedAt) / 1800, 1);
       const easedProgress = 1 - Math.pow(1 - progress, 3);
       setDisplayValue(value * easedProgress);
-      if (progress >= 1 && timerRef.current !== null) {
-        window.clearInterval(timerRef.current);
-        timerRef.current = null;
+      if (progress < 1) {
+        frameRef.current = window.requestAnimationFrame(update);
+      } else {
+        frameRef.current = null;
         setDisplayValue(value);
       }
-    }, 40);
+    };
+    frameRef.current = window.requestAnimationFrame(update);
   }, [value]);
 
   useEffect(() => () => {
-    if (timerRef.current !== null) window.clearInterval(timerRef.current);
+    if (frameRef.current !== null) window.cancelAnimationFrame(frameRef.current);
   }, []);
 
   return (
@@ -151,12 +150,12 @@ function Counter({ value, suffix = "", label, compact = false, dialog = false, d
       onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); replay(); } }}
       initial={{ opacity: 0, y: 30, scale: .9, rotateX: 8 }}
       whileInView={{ opacity: 1, y: 0, scale: 1, rotateX: 0 }}
-      whileHover={{ y: -6, scale: 1.035 }}
-      whileTap={{ y: 7, scale: .88, rotateX: -8, transition: { type: "spring", stiffness: 520, damping: 16 } }}
+      whileHover={compact ? { y: -3, scale: 1.035, transition: { type: "spring", stiffness: 360, damping: 24 } } : { y: -6, scale: 1.035 }}
+      whileTap={compact ? { y: 3, scale: .94, transition: { type: "spring", stiffness: 520, damping: 24 } } : { y: 7, scale: .88, rotateX: -8, transition: { type: "spring", stiffness: 520, damping: 16 } }}
       viewport={{ once: false, amount: .45, margin: "-30px" }}
       transition={{ duration: .85, ease: "easeOut" }}
       style={{ transformPerspective: 900 }}
-      className={dialog ? "tactile-card stat-card project-metric rounded-xl border border-border bg-card p-4 text-center" : compact ? "tactile-card stat-card rounded-xl border border-border bg-white/90 p-4 text-center" : "tactile-card stat-card bg-background p-7 text-center md:p-10"}
+      className={dialog ? "tactile-card stat-card project-metric rounded-xl border border-border bg-card p-4 text-center" : compact ? "hero-proof text-center" : "tactile-card stat-card bg-background p-7 text-center md:p-10"}
     >
       <p className={`stat-value font-display font-black ${dialog ? "text-xl" : compact ? "text-xl md:text-2xl" : "text-4xl md:text-6xl"}`}>{format(displayValue)}</p>
       <p className={dialog || compact ? "mt-1 text-[10px] font-bold uppercase tracking-[.12em] text-muted-foreground" : "mt-3 text-xs uppercase text-muted-foreground"}>{label}</p>
@@ -179,6 +178,7 @@ function Index() {
   const introLogoRef = useRef<HTMLDivElement>(null);
   const navbarLogoRef = useRef<HTMLAnchorElement>(null);
   const [introVisible, setIntroVisible] = useState(true);
+  const [introCaptionVisible, setIntroCaptionVisible] = useState(true);
   const [revealStage, setRevealStage] = useState(0);
   const [introDone, setIntroDone] = useState(false);
   const [logoTravel, setLogoTravel] = useState<{ x: number; y: number; scale: number } | null>(null);
@@ -279,6 +279,7 @@ function Index() {
       at(INTRO.stage2, () => setRevealStage(2)),
       at(INTRO.stage3, () => setRevealStage(3)),
       at(INTRO.stage4, () => setRevealStage(4)),
+      at(INTRO.captionHide, () => setIntroCaptionVisible(false)),
       at(INTRO.duration, () => {
         setIntroVisible(false);
         setIntroDone(true);
@@ -363,8 +364,8 @@ function Index() {
             <motion.p
               className="site-intro-caption"
               initial={{ opacity: 0, y: 7 }}
-              animate={logoTravel ? { opacity: 0, y: 10 } : { opacity: 1, y: 0 }}
-              transition={{ duration: logoTravel ? 0.25 : 0.65, delay: logoTravel ? 0 : 0.55, ease: "easeOut" }}
+              animate={introCaptionVisible ? { opacity: 1, y: 0 } : { opacity: 0, y: 7 }}
+              transition={introCaptionVisible ? { duration: 0.3, delay: 0.15, ease: "easeOut" } : { duration: 0.12, ease: "easeOut" }}
             >
               software solutions
             </motion.p>
@@ -393,8 +394,8 @@ function Index() {
             className="home-navbar-controls"
           >
             <nav aria-label={english ? "Main navigation" : "Navigație principală"} className="home-navbar-links hidden items-center md:flex">
-            {(english ? ["Portfolio", "Blog", "Services", "Contact"] : ["Portofoliu", "Blog", "Modele", "Contact"]).map((label) => {
-              const id = label === "Portofoliu" || label === "Portfolio" ? "portofoliu" : label === "Blog" ? "blog" : label === "Modele" || label === "Services" ? "shop" : "footer";
+            {(english ? ["Home", "Portfolio", "Blog", "Services", "Contact"] : ["Acasă", "Portofoliu", "Blog", "Modele", "Contact"]).map((label) => {
+              const id = label === "Acasă" || label === "Home" ? "home" : label === "Portofoliu" || label === "Portfolio" ? "portofoliu" : label === "Blog" ? "blog" : label === "Modele" || label === "Services" ? "shop" : "footer";
                 return <motion.button key={label} whileHover={{ y: -2 }} whileTap={{ y: 4, scale: .9 }} onClick={() => { if (id === "portofoliu") navigate({ to: "/portofoliu" }); else if (id === "blog") navigate({ to: "/blog" }); else scrollTo(id); }} className="home-navbar-link">{label}</motion.button>;
               })}
             <motion.button whileHover={{ y: -2 }} whileTap={{ y: 4, scale: .9 }} onClick={() => scrollTo("contact")} className="home-navbar-cta">{english ? "Let's talk" : "Hai să vorbim"}</motion.button>
@@ -416,7 +417,7 @@ function Index() {
         </motion.div>}
       </AnimatePresence>
 
-      <section className="relative min-h-screen overflow-hidden">
+      <section className="home-hero-section relative min-h-screen overflow-hidden">
         <video
           src="/videos/hero.mp4"
           poster={serviceModels[0].image}
@@ -429,7 +430,6 @@ function Index() {
           className="hero-video absolute inset-0 h-full w-full object-cover object-center"
         />
         <div className="hero-video-overlay absolute inset-0 z-[1]" aria-hidden="true" />
-        <BinaryRain />
         <div className="relative z-10 mx-auto flex min-h-screen max-w-7xl flex-col px-5 pb-6 pt-8 md:px-8 md:pb-8 md:pt-10 lg:pt-12">
           <div className="h-[5.25rem] md:h-24" aria-hidden="true" />
           <div className="relative z-10 mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center py-8 pb-10 text-center">
@@ -447,8 +447,8 @@ function Index() {
                 className="mx-auto mt-8 flex w-full max-w-md flex-col justify-center gap-3 sm:flex-row"
               >
                 <Button
-                  onClick={() => navigate({ to: "/", hash: "shop" })}
-                  className="hero-action h-14 rounded-lg bg-primary px-7 text-base font-bold text-primary-foreground shadow-sm hover:bg-primary/90"
+                  onClick={() => navigate({ to: "/modele/$slug", params: { slug: "website" } })}
+                  className="hero-action hero-action-services h-14 rounded-lg bg-primary px-7 text-base font-bold text-primary-foreground shadow-sm hover:bg-primary/90"
                 >
                   {english ? "Explore services" : "Ce construim"} <ArrowUpRight />
                 </Button>
@@ -476,26 +476,51 @@ function Index() {
           </div>
         </div>
         <div className="selected-projects-grid">
-          {projectsContent.map((item, index) => <motion.article key={item.title} initial={{ opacity: 0, y: 54, scale: .94, rotateX: 6 }} whileInView={{ opacity: 1, y: 0, scale: 1, rotateX: 0 }} whileHover={{ y: -10, scale: 1.02, rotateZ: index === 1 ? 0 : index === 0 ? -.25 : .25 }} viewport={{ once: true, margin: "-60px" }} transition={{ delay: index * .13, duration: .8, ease: "easeOut" }} style={{ transformPerspective: 1000 }} className="selected-project-card">
-            <div className="selected-project-visual">
-              <img src={item.image} alt={`${english ? "Preview" : "Previzualizare"} ${item.title}`} loading="lazy" />
-              <span className="selected-project-index">{item.number} / 03</span>
-              <span className="selected-project-category">{item.category}</span>
-              <div className="selected-project-visual-caption"><span>{english ? "DIGITAL EXPERIENCE" : "EXPERIENȚĂ DIGITALĂ"}</span><strong>{item.title}</strong></div>
-            </div>
-            <div className="selected-project-content">
-              <p>{item.copy}</p>
-              <div className="selected-project-metrics">
-                <span><Gauge aria-hidden="true" /><strong>{item.loadSeconds.toFixed(1)}s</strong><small>{english ? "Load" : "Încărcare"}</small></span>
-                <span><CalendarDays aria-hidden="true" /><strong>{item.durationDays} {english ? "days" : "zile"}</strong><small>{english ? "Delivery" : "Livrare"}</small></span>
-                <span><strong>{item.priceEuros}€</strong><small>{english ? "Starting" : "De la"}</small></span>
+          {projectsContent.map((item, index) => (
+            <motion.article
+              key={item.title}
+              role="button"
+              tabIndex={0}
+              aria-label={english ? `Explore project ${item.title}` : `Descoperă proiectul ${item.title}`}
+              onClick={() => setProject(item)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  setProject(item);
+                }
+              }}
+              initial={{ opacity: 0, y: 54, scale: .94, rotateX: 6 }}
+              whileInView={{ opacity: 1, y: 0, scale: 1, rotateX: 0 }}
+              whileHover={{
+                y: -10,
+                scale: 1.02,
+                rotateZ: index === 1 ? 0 : index === 0 ? -.25 : .25,
+              }}
+              viewport={{ once: true, margin: "-60px" }}
+              transition={{ delay: index * .13, duration: .8, ease: "easeOut" }}
+              style={{ transformPerspective: 1000 }}
+              className="selected-project-card"
+            >
+              <div className="selected-project-visual">
+                <img src={item.image} alt={`${english ? "Preview" : "Previzualizare"} ${item.title}`} loading="lazy" />
+                <span className="selected-project-index">{item.number} / 03</span>
+                <span className="selected-project-category">{item.category}</span>
+                <div className="selected-project-visual-caption">
+                  <span>{english ? "DIGITAL EXPERIENCE" : "EXPERIENȚĂ DIGITALĂ"}</span>
+                  <strong>{item.title}</strong>
+                </div>
               </div>
-              <button type="button" className="selected-project-action" onClick={() => setProject(item)}>
-                <span>{english ? "Explore project" : "Descoperă proiectul"}</span>
-                <span className="selected-project-action-icon" aria-hidden="true"><ArrowUpRight /></span>
-              </button>
-            </div>
-          </motion.article>)}
+              <div className="selected-project-content">
+                <p>{item.copy}</p>
+                <span className="selected-project-action">
+                  <span>{english ? "Explore project" : "Descoperă proiectul"}</span>
+                  <span className="selected-project-action-icon" aria-hidden="true">
+                    <ArrowUpRight />
+                  </span>
+                </span>
+              </div>
+            </motion.article>
+          ))}
         </div>
         <div className="mt-10 flex justify-center"><Link to="/portofoliu"><Button className="h-12 rounded-lg bg-primary px-6 font-bold text-primary-foreground shadow-sm hover:bg-primary/90">{english ? "Explore the full portfolio" : "Vezi portofoliul complet"} <ArrowUpRight /></Button></Link></div>
       </section>
@@ -582,7 +607,7 @@ function Index() {
             animate={introDone && !contactOpen ? { rotate: [0, 0, -7, 7, -5, 5, 0, 0] } : { rotate: 0 }}
             transition={{ duration: 4.8, times: [0, 0.6, 0.66, 0.72, 0.78, 0.84, 0.9, 1], ease: "easeInOut", repeat: Infinity }}
           >
-            <Button onClick={() => setContactOpen((open) => !open)} aria-expanded={contactOpen} aria-label={english ? (contactOpen ? "Close contact options" : "Open contact options") : (contactOpen ? "Închide opțiunile de contact" : "Deschide opțiunile de contact")} className="relative h-14 rounded-full bg-primary px-5 font-bold text-primary-foreground shadow-sm"><span>{english ? (contactOpen ? "Close" : "Message") : (contactOpen ? "Închide" : "Mesaj")}</span>{contactOpen ? <X /> : <MessageCircle />}</Button>
+            <Button onClick={() => setContactOpen((open) => !open)} aria-expanded={contactOpen} aria-label={english ? (contactOpen ? "Close contact options" : "Open contact options") : (contactOpen ? "Închide opțiunile de contact" : "Deschide opțiunile de contact")} className="contact-fab-button relative h-14 rounded-full px-5 font-bold"><span>{english ? (contactOpen ? "Close" : "Message") : (contactOpen ? "Închide" : "Mesaj")}</span>{contactOpen ? <X /> : <MessageCircle />}</Button>
           </motion.div>
         </div>
       </div>
