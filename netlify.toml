@@ -1,0 +1,4 @@
+[build]
+base = "ciclopyc-main"
+command = "npm run build"
+publish = "dist/client"
